@@ -1,27 +1,5 @@
 [
   {
-    "id": "novela-teste-efdf7f",
-    "type": "novela",
-    "title": "Novela Teste",
-    "year": null,
-    "genres": [],
-    "synopsis": "",
-    "poster": "",
-    "license": "Conteúdo próprio",
-    "featured": false,
-    "addedAt": "2026-11-13T01:14:19.434Z",
-    "episodes": [
-      {
-        "n": 1,
-        "title": "Cap 1",
-        "source": {
-          "type": "youtube",
-          "value": "aqz-KE-bpKQ"
-        }
-      }
-    ]
-  },
-  {
     "id": "noite-dos-mortos-vivos-1968",
     "type": "movie",
     "title": "A Noite dos Mortos-Vivos (Night of the Living Dead)",

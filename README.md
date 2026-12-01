@@ -14,6 +14,13 @@ ADMIN_TOKEN="uma-senha-longa-e-aleatoria" npm start
 - Site: http://localhost:3000
 - Admin: http://localhost:3000/admin (use o mesmo `ADMIN_TOKEN`)
 
+Para habilitar a busca de metadados (pôster, sinopse, gêneros) no painel, defina também o `TMDB_TOKEN`
+(veja a seção TMDB abaixo):
+
+```bash
+ADMIN_TOKEN="..." TMDB_TOKEN="seu-token-tmdb" npm start
+```
+
 Gere um token forte com: `node -e "console.log(require('crypto').randomBytes(24).toString('hex'))"`
 
 ## Tipos de fonte de vídeo
@@ -46,6 +53,14 @@ Gere um token forte com: `node -e "console.log(require('crypto').randomBytes(24)
 | GET    | `/api/admin/archive/search?q=`    | Busca filmes no Internet Archive |
 | POST   | `/api/admin/archive/import`       | `{ "identifier": "..." }` — importa um item. Exige licença declarada no item **ou** `{ "confirmRights": true, "license": "base legal" }` |
 
+### TMDB (metadados, só admin)
+
+| Método | Rota                                   | Descrição |
+|--------|----------------------------------------|-----------|
+| GET    | `/api/admin/tmdb/search?type=&q=`      | Busca títulos (`type`: `movie`, `series` ou `novela`). Retorna título, ano, gêneros, sinopse e pôster em pt-BR |
+| GET    | `/api/admin/tmdb/details?type=&id=`    | Detalhes de um título, incluindo `trailerYoutubeId` (trailer oficial no YouTube, se houver) |
+| GET    | `/api/admin/tmdb/status`               | Informa se `TMDB_TOKEN` está configurado |
+
 Exemplo de novela/série:
 
 ```bash
@@ -66,6 +81,14 @@ curl -X POST http://localhost:3000/api/admin/titles \
 ```
 
 O campo `license` é **obrigatório** em todo título — ele registra a base legal da publicação.
+
+## TMDB
+
+1. Crie uma conta em themoviedb.org e gere o token em Configurações → API. Serve o **API Read Access Token** (começa com `eyJ`) ou a chave v3 (32 caracteres).
+2. Exporte `TMDB_TOKEN` no servidor. O token nunca vai para o navegador: o painel chama o seu servidor, e o servidor chama o TMDB.
+3. No `/admin`, use o bloco "Preencher com dados do TMDB", clique em **Usar** e o formulário é preenchido. Falta só informar a fonte do vídeo e a licença.
+
+O TMDB fornece **apenas metadados**, não vídeos. Regras de uso: manter a atribuição que já está no rodapé do site ("This product uses the TMDB API but is not endorsed or certified by TMDB."). O plano gratuito é para uso não comercial; se o site tiver anúncios ou cobrança, é preciso falar com o TMDB.
 
 ## Onde conseguir conteúdo legal (principalmente novelas)
 

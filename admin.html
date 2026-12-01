@@ -19,6 +19,24 @@
     </fieldset>
 
     <fieldset>
+      <legend>Preencher com dados do TMDB (pôster, sinopse, gêneros)</legend>
+      <div class="row">
+        <div><label for="tq">Título</label><input id="tq" placeholder="ex.: Nosferatu"></div>
+        <div><label for="tt">Tipo</label>
+          <select id="tt">
+            <option value="movie">Filme</option>
+            <option value="novela">Novela</option>
+            <option value="series">Série</option>
+          </select>
+        </div>
+      </div>
+      <p><button class="btn" id="tSearch" type="button">Buscar no TMDB</button></p>
+      <div class="results" id="tResults"></div>
+      <p class="msg" id="tMsg"></p>
+      <p style="font-size:.8rem;color:var(--muted)">O TMDB fornece só metadados, não vídeos. Depois de escolher, informe a fonte do vídeo e a licença no formulário abaixo.</p>
+    </fieldset>
+
+    <fieldset>
       <legend>Buscar no Internet Archive (filmes)</legend>
       <div class="row">
         <div><label for="aq">Termo de busca</label><input id="aq" placeholder="ex.: nosferatu"></div>

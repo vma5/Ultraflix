@@ -344,6 +344,103 @@ app.post('/api/admin/archive/import', requireAdmin, rateLimit(20, 60_000), async
   }
 });
 
+/* ------------------------------ TMDB ------------------------------ */
+// Metadados (pôster, sinopse, gêneros, ano). O TMDB NÃO fornece vídeos.
+// Aceita token "API Read Access Token" (v4, Bearer) ou chave v3 (api_key).
+const TMDB_TOKEN = process.env.TMDB_TOKEN || '';
+const TMDB_BASE = process.env.TMDB_BASE || 'https://api.themoviedb.org/3';
+const TMDB_IMG = 'https://image.tmdb.org/t/p';
+
+async function tmdb(pathname, params = {}) {
+  if (!TMDB_TOKEN) {
+    const e = new Error('TMDB_TOKEN não configurado no servidor.');
+    e.status = 503;
+    throw e;
+  }
+  const qs = new URLSearchParams({ language: 'pt-BR', ...params });
+  const headers = { Accept: 'application/json' };
+  // Tokens v4 são JWT (começam com "eyJ"); chaves v3 têm 32 caracteres hex.
+  if (TMDB_TOKEN.startsWith('eyJ')) headers.Authorization = `Bearer ${TMDB_TOKEN}`;
+  else qs.set('api_key', TMDB_TOKEN);
+  const r = await fetch(`${TMDB_BASE}${pathname}?${qs}`, { headers, signal: AbortSignal.timeout(15000) });
+  if (r.status === 401) {
+    const e = new Error('TMDB recusou o token (401). Confira o TMDB_TOKEN.');
+    e.status = 502;
+    throw e;
+  }
+  if (!r.ok) {
+    const e = new Error(`TMDB respondeu ${r.status}`);
+    e.status = 502;
+    throw e;
+  }
+  return r.json();
+}
+
+// Cache simples da lista de gêneros (id → nome), por tipo
+const genreCache = {};
+async function genreMap(kind) {
+  if (!genreCache[kind]) {
+    const { genres } = await tmdb(`/genre/${kind}/list`);
+    genreCache[kind] = Object.fromEntries(genres.map((g) => [g.id, g.name]));
+  }
+  return genreCache[kind];
+}
+
+const TMDB_KINDS = { movie: 'movie', series: 'tv', novela: 'tv' };
+
+function tmdbPoster(p, size = 'w500') {
+  return p ? `${TMDB_IMG}/${size}${p}` : '';
+}
+
+app.get('/api/admin/tmdb/search', requireAdmin, rateLimit(40, 60_000), async (req, res) => {
+  const q = clean(req.query.q, 100);
+  const kind = TMDB_KINDS[req.query.type] || 'movie';
+  if (!q) return res.status(400).json({ error: 'Informe q.' });
+  try {
+    const [data, genres] = await Promise.all([
+      tmdb(`/search/${kind}`, { query: q, include_adult: 'false' }),
+      genreMap(kind),
+    ]);
+    res.json(
+      (data.results || []).slice(0, 12).map((r) => ({
+        tmdbId: r.id,
+        title: r.title || r.name,
+        year: parseInt((r.release_date || r.first_air_date || '').slice(0, 4), 10) || null,
+        genres: (r.genre_ids || []).map((id) => genres[id]).filter(Boolean),
+        synopsis: r.overview || '',
+        poster: tmdbPoster(r.poster_path),
+      }))
+    );
+  } catch (e) {
+    res.status(e.status || 502).json({ error: e.message });
+  }
+});
+
+// Detalhes de um título (usado para preencher o formulário). Traz também trailer oficial, se houver.
+app.get('/api/admin/tmdb/details', requireAdmin, rateLimit(40, 60_000), async (req, res) => {
+  const kind = TMDB_KINDS[req.query.type] || 'movie';
+  const id = Number(req.query.id);
+  if (!Number.isInteger(id) || id <= 0) return res.status(400).json({ error: 'id inválido.' });
+  try {
+    const d = await tmdb(`/${kind}/${id}`, { append_to_response: 'videos' });
+    const trailer = (d.videos?.results || []).find((v) => v.site === 'YouTube' && v.type === 'Trailer');
+    res.json({
+      tmdbId: d.id,
+      title: d.title || d.name,
+      year: parseInt((d.release_date || d.first_air_date || '').slice(0, 4), 10) || null,
+      genres: (d.genres || []).map((g) => g.name),
+      synopsis: d.overview || '',
+      poster: tmdbPoster(d.poster_path),
+      trailerYoutubeId: trailer?.key || null,
+      episodeCount: d.number_of_episodes || null,
+    });
+  } catch (e) {
+    res.status(e.status || 502).json({ error: e.message });
+  }
+});
+
+app.get('/api/admin/tmdb/status', requireAdmin, (req, res) => res.json({ configured: !!TMDB_TOKEN }));
+
 /* ------------------------- Arquivos estáticos --------------------- */
 app.use(express.static(path.join(__dirname, 'public'), { extensions: ['html'] }));
 app.use('/api', (req, res) => res.status(404).json({ error: 'Rota não encontrada.' }));
@@ -352,4 +449,5 @@ await load();
 app.listen(PORT, () => {
   console.log(`StreamFree rodando em http://localhost:${PORT}`);
   if (!ADMIN_TOKEN) console.log('Aviso: defina ADMIN_TOKEN para habilitar o painel /admin.');
+  if (!TMDB_TOKEN) console.log('Aviso: defina TMDB_TOKEN para habilitar a busca de metadados no TMDB.');
 });

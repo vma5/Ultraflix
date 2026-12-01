@@ -55,7 +55,7 @@ h2 { margin: 28px 0 14px; font-size: 1.15rem; }
 .hero h1 { margin: 0 0 8px; font-size: clamp(1.6rem, 4vw, 2.6rem); line-height: 1.15; }
 .hero p {
   margin: 0 0 16px; color: #d4d8e6;
-  display: -webkit-box; line-clamp: 3; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
 }
 
 .btn {
@@ -86,7 +86,7 @@ select {
 .card img, .card .ph { width: 100%; aspect-ratio: 2 / 3; object-fit: cover; display: block; background: var(--panel-2); }
 .card .ph { display: grid; place-items: center; color: var(--muted); font-size: 2rem; }
 .card .info { padding: 10px 12px 12px; }
-.card .t { font-weight: 600; font-size: .92rem; line-height: 1.25; display: -webkit-box; line-clamp: 2; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.card .t { font-weight: 600; font-size: .92rem; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .card .s { color: var(--muted); font-size: .8rem; margin-top: 4px; }
 .empty { color: var(--muted); }
 
@@ -132,3 +132,5 @@ footer { padding: 24px clamp(16px, 4vw, 40px) 40px; color: var(--muted); font-si
 .admin .msg.err { color: #ff8a95; }
 .admin .msg.ok { color: #7be0a0; }
 @media (max-width: 600px) { .admin .row { grid-template-columns: 1fr; } }
+
+footer .tmdb { margin-top: 8px; }

@@ -83,8 +83,43 @@ $('#aSearch').onclick = async () => {
   } catch (e) { msg($('#aMsg'), e.message); }
 };
 
-/* ---------- formulário manual ---------- */
+/* ---------- TMDB ---------- */
 const form = $('#addForm');
+
+$('#tSearch').onclick = async () => {
+  const out = $('#tResults');
+  out.replaceChildren();
+  $('#tMsg').textContent = '';
+  try {
+    const type = $('#tt').value;
+    const list = await call(`/api/admin/tmdb/search?type=${type}&q=${encodeURIComponent($('#tq').value)}`);
+    if (!list.length) return msg($('#tMsg'), 'Nada encontrado.');
+    list.forEach((r) => {
+      const thumb = r.poster
+        ? h('img', { src: r.poster.replace('/w500/', '/w92/'), alt: '', width: '36', style: 'border-radius:4px' })
+        : null;
+      out.append(h('div', {},
+        h('span', { style: 'display:flex;gap:10px;align-items:center' },
+          thumb, `${r.title}${r.year ? ' (' + r.year + ')' : ''}`),
+        h('button', {
+          class: 'btn small', type: 'button',
+          onclick: () => {
+            form.type.value = type;
+            form.type.dispatchEvent(new Event('change'));
+            form.title.value = r.title;
+            form.year.value = r.year ?? '';
+            form.genres.value = r.genres.join(', ');
+            form.synopsis.value = r.synopsis;
+            form.poster.value = r.poster;
+            msg($('#tMsg'), 'Formulário preenchido. Agora informe a fonte do vídeo e a licença.', true);
+            form.scrollIntoView({ behavior: 'smooth' });
+          },
+        }, 'Usar')));
+    });
+  } catch (e) { msg($('#tMsg'), e.message); }
+};
+
+/* ---------- formulário manual ---------- */
 form.type.addEventListener('change', () => {
   const movie = form.type.value === 'movie';
   $('#epBox').hidden = movie;
