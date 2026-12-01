@@ -279,11 +279,15 @@ app.delete('/api/admin/titles/:id', requireAdmin, async (req, res) => {
   res.json({ ok: true });
 });
 
-// Busca no Internet Archive (API pública, sem chave)
+// Coleções legais do Internet Archive: filmes, séries clássicas e desenhos
+const ARCHIVE_COLLECTIONS = ['feature_films', 'classic_tv', 'animationandcartoons', 'silent_films'];
+
+// Busca no Internet Archive (API pública, sem chave). ?collection=classic_tv etc.
 app.get('/api/admin/archive/search', requireAdmin, rateLimit(30, 60_000), async (req, res) => {
   const q = String(req.query.q || '').replace(/[^\p{L}\p{N}\s]/gu, ' ').trim().slice(0, 80);
   if (!q) return res.status(400).json({ error: 'Informe q.' });
-  const query = `(${q}) AND mediatype:movies AND collection:(feature_films)`;
+  const col = ARCHIVE_COLLECTIONS.includes(req.query.collection) ? req.query.collection : 'feature_films';
+  const query = `(${q}) AND mediatype:movies AND collection:(${col})`;
   const url =
     'https://archive.org/advancedsearch.php?' +
     new URLSearchParams([
@@ -327,15 +331,37 @@ app.post('/api/admin/archive/import', requireAdmin, rateLimit(20, 60_000), async
       });
     }
 
-    const item = buildTitle({
-      type: 'movie',
-      title: Array.isArray(m.title) ? m.title[0] : m.title,
+    const title = Array.isArray(m.title) ? m.title[0] : m.title;
+    const source = { type: 'archive', value: id };
+    const as = req.body.as || 'movie'; // 'movie' | 'series' | 'episode'
+
+    // Adiciona como novo episódio de uma série/novela já existente
+    if (as === 'episode') {
+      const target = catalog.find((t) => t.id === req.body.appendTo && t.type !== 'movie');
+      if (!target) return res.status(400).json({ error: 'appendTo inválido: informe o id de uma série/novela existente.' });
+      target.episodes = target.episodes || [];
+      if (target.episodes.length >= 500) return res.status(400).json({ error: 'Limite de episódios atingido.' });
+      target.episodes.push({
+        n: target.episodes.length + 1,
+        title: clean(title, 150) || `Episódio ${target.episodes.length + 1}`,
+        source,
+      });
+      await save();
+      return res.status(201).json(detail(target));
+    }
+
+    const base = {
+      title,
       year: parseInt(m.year || m.date, 10),
       genres: m.subject ? [].concat(m.subject).slice(0, 4) : [],
       synopsis: [].concat(m.description || '').join(' '),
       license,
-      source: { type: 'archive', value: id },
-    });
+    };
+    const item = buildTitle(
+      as === 'series'
+        ? { ...base, type: 'series', episodes: [{ n: 1, title, source }] }
+        : { ...base, type: 'movie', source }
+    );
     catalog.unshift(item);
     await save();
     res.status(201).json(detail(item));

@@ -32,6 +32,11 @@ async function refreshCatalog() {
   const box = $('#catalog');
   box.replaceChildren();
   const data = await fetch('/api/titles?limit=60').then((r) => r.json());
+  // opções "Adicionar como episódio em..." no seletor de importação
+  const sel = $('#aas');
+  [...sel.options].filter((o) => o.value.startsWith('ep:')).forEach((o) => o.remove());
+  data.items.filter((t) => t.type !== 'movie').forEach((t) =>
+    sel.append(h('option', { value: `ep:${t.id}` }, `Episódio em: ${t.title}`)));
   data.items.forEach((t) => {
     box.append(h('div', {},
       h('span', {}, `${t.title} (${t.type}${t.year ? ', ' + t.year : ''})`),
@@ -48,14 +53,17 @@ async function refreshCatalog() {
 
 /* ---------- Internet Archive ---------- */
 async function importArchive(identifier, confirmRights = false, license = '') {
-  return call('/api/admin/archive/import', { method: 'POST', body: { identifier, confirmRights, license } });
+  const v = $('#aas').value;
+  const body = { identifier, confirmRights, license, as: v.startsWith('ep:') ? 'episode' : v };
+  if (v.startsWith('ep:')) body.appendTo = v.slice(3);
+  return call('/api/admin/archive/import', { method: 'POST', body });
 }
 
 $('#aSearch').onclick = async () => {
   const out = $('#aResults');
   out.replaceChildren();
   try {
-    const docs = await call(`/api/admin/archive/search?q=${encodeURIComponent($('#aq').value)}`);
+    const docs = await call(`/api/admin/archive/search?collection=${$('#acol').value}&q=${encodeURIComponent($('#aq').value)}`);
     if (!docs.length) return msg($('#aMsg'), 'Nada encontrado.');
     $('#aMsg').textContent = '';
     docs.forEach((d) => {

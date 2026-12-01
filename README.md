@@ -50,8 +50,8 @@ Gere um token forte com: `node -e "console.log(require('crypto').randomBytes(24)
 |--------|-----------------------------------|-----------|
 | POST   | `/api/admin/titles`               | Cria título (JSON abaixo) |
 | DELETE | `/api/admin/titles/:id`           | Remove título |
-| GET    | `/api/admin/archive/search?q=`    | Busca filmes no Internet Archive |
-| POST   | `/api/admin/archive/import`       | `{ "identifier": "..." }` — importa um item. Exige licença declarada no item **ou** `{ "confirmRights": true, "license": "base legal" }` |
+| GET    | `/api/admin/archive/search?q=&collection=` | Busca no Internet Archive. `collection`: `feature_films` (padrão), `classic_tv`, `animationandcartoons`, `silent_films` |
+| POST   | `/api/admin/archive/import`       | `{ "identifier": "...", "as": "movie" \| "series" \| "episode", "appendTo": "<id da série>" }` — importa um item como filme, nova série ou episódio de uma série existente. Exige licença declarada no item **ou** `{ "confirmRights": true, "license": "base legal" }` |
 
 ### TMDB (metadados, só admin)
 
@@ -99,12 +99,6 @@ O TMDB fornece **apenas metadados**, não vídeos. Regras de uso: manter a atrib
 
 ## Estrutura
 
-```
-server.js          API + servidor estático
-data/catalog.json  catálogo (JSON; troque por SQLite/Postgres quando crescer)
-public/            frontend (index, admin, css, js)
-```
-
 ## Produção
 
 - Rode atrás de HTTPS (Caddy, Nginx, Cloudflare). Hospedagens simples: Render, Railway, Fly.io, VPS.
@@ -119,3 +113,4 @@ public/            frontend (index, admin, css, js)
 2. Banco de dados (SQLite via `better-sqlite3` ou Postgres).
 3. Legendas (`<track>` WebVTT) e múltiplas qualidades via HLS.
 4. App mobile com PWA (manifest + service worker).
+~~~~

@@ -37,9 +37,20 @@
     </fieldset>
 
     <fieldset>
-      <legend>Buscar no Internet Archive (filmes)</legend>
+      <legend>Buscar no Internet Archive (filmes, séries clássicas, desenhos)</legend>
       <div class="row">
         <div><label for="aq">Termo de busca</label><input id="aq" placeholder="ex.: nosferatu"></div>
+        <div><label for="acol">Coleção</label>
+          <select id="acol">
+            <option value="feature_films">Filmes (long-metragens)</option>
+            <option value="classic_tv">Séries clássicas (TV)</option>
+            <option value="animationandcartoons">Desenhos e animações</option>
+            <option value="silent_films">Cinema mudo</option>
+          </select>
+        </div>
+      </div>
+      <div class="row">
+        <div><label for="aas">Importar como</label><select id="aas"><option value="movie">Filme</option><option value="series">Nova série</option></select></div>
         <div style="align-self:end"><button class="btn" id="aSearch" type="button">Buscar</button></div>
       </div>
       <div class="results" id="aResults"></div>
